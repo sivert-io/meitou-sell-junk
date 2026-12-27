@@ -1,0 +1,50 @@
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Network;
+
+namespace SellJunk;
+
+// Sell Junk: choose once what's junk, then sell all of it with one button in any shop
+public sealed class SellJunkMod : IMod
+{
+    public void Initialize(ModContext context)
+    {
+        context.RegisterCommand("selljunk.do", new JunkCodec());
+        context.AddSystem("selljunk", build => new JunkSystem(context.Folder), SystemAnchor.End);
+        var window = new JunkWindow(context);
+        window.Register();
+        context.AddFrame(window.Frame);
+        context.AddKeyAction("open", "Open Sell Junk", _ => window.Toggle());
+    }
+}
+
+public enum Do : byte { Refresh, Sell, Junk, Keep, Weapons, Armour }
+
+// Key: which thing, for Junk and Keep. Grade: the best grade that's still junk, for Weapons and Armour. -1 is none
+public sealed record JunkCommand(Do What, string Key = "", int Grade = -1) : SimCommand, IPausedCommand;
+
+sealed class JunkCodec : ICommandCodec<JunkCommand>
+{
+    public void Write(BinaryWriter writer, JunkCommand command)
+    {
+        writer.Write((byte)command.What);
+        writer.Write(command.Key);
+        writer.Write(command.Grade);
+    }
+
+    public JunkCommand Read(BinaryReader reader, long tick)
+    {
+        var what = (Do)reader.ReadByte();
+        if (what > Do.Armour) throw new InvalidDataException("Unknown sell junk command.");
+        return new JunkCommand(what, reader.ReadString(), Math.Clamp(reader.ReadInt32(), -1, 5)) { Tick = tick };
+    }
+}
+
+// One line in the window: all of the same thing in the same grade. Price is what this shop pays for the lot, 0 outside a shop
+sealed record Line(string Key, string Name, int Count, bool Junk, long Price, string WhyNot);
+
+// Shop: "" when nobody is trading. Worth: what the junk would bring if the shop could pay for all of it. Far: everyone walked away from the shop
+sealed record JunkView(IReadOnlyList<Line> Lines, int Weapons, int Armour, string Shop, long ShopMoney, int Things, long Worth, bool Far = false)
+{
+    public static readonly JunkView Empty = new([], -1, -1, "", 0, 0, 0);
+}
