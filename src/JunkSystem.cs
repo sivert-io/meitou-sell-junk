@@ -20,6 +20,9 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     // What you decided about single things: true is junk, false is keep. It counts for more than the rules
     readonly Dictionary<string, bool> _marks = [];
     int _weapons, _armour;      // 0 is the worst grade: rusted weapons and prototype armour
+    bool _auto;                 // sell the junk as soon as a trade opens
+    (int Customer, int Trader)? _served;        // the trade that has had its turn
+    internal static volatile JunkRules? Rules;
     long _next;
 
     public void Ready(World world, bool fromSave)
@@ -27,9 +30,11 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         if (!fromSave)
         {
             _marks.Clear();
-            (_weapons, _armour) = (0, 0);
+            (_weapons, _armour, _auto) = (0, 0, false);
         }
+        _served = null;
         Published = JunkView.Empty;
+        Tell(world);
         _next = 0;
     }
 
@@ -47,14 +52,23 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
                 case Do.Keep: _marks[junk.Key] = false; break;
                 case Do.Weapons: _weapons = junk.Grade; break;
                 case Do.Armour: _armour = junk.Grade; break;
+                case Do.Flip:
+                    if (Rules is { } rules) _marks[junk.Key] = !rules.Junk(junk.Key);
+                    break;
+                case Do.Auto: _auto = junk.Grade == 1; break;
             }
+            Tell(world);
         }
-        if (ours) Publish(world);
+        if (!ours) return;
+        Serve(world);
+        Publish(world);
     }
 
     public void SlowWorld(World world)
     {
         Test(world);
+        if (Rules is null) Tell(world);
+        Serve(world);
         if (Wanted && Environment.TickCount64 >= _next) Publish(world);
     }
 
@@ -75,6 +89,12 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
             FcsRecordType.Armour => grade <= _armour,
             _ => false,
         };
+    }
+
+    // The same rules for the tooltip, which runs outside the simulation
+    void Tell(World world)
+    {
+        if (world.SystemOf<TradeSystem>()?.Market(world) is { } market) Rules = new JunkRules(_marks.ToDictionary(), _weapons, _armour, market.Items);
     }
 
     // In a bag and free to go. What people wear or hold in their hands is never for sale, and neither is a bag with something in it
@@ -117,7 +137,21 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
 
     static long Price(World world, Counter at, ItemInstance item, int faction) => at.Trade.Price(world, at.Window, at.Market, item, item.Quantity, true, at.Shop.Terms, faction);
 
-    void Sell(World world)
+    // Once for each trade, so things you buy back stay with you
+    void Serve(World world)
+    {
+        if (!_auto) return;
+        if (Open(world) is not { } at)
+        {
+            _served = null;
+            return;
+        }
+        if (_served == (at.Customer, at.Trader) || !Sellers(world, at).Any()) return;
+        _served = (at.Customer, at.Trader);
+        Sell(world, quiet: true);
+    }
+
+    void Sell(World world, bool quiet = false)
     {
         if (Open(world) is not { } at) return;
         int faction = world.Player.Faction;
@@ -126,7 +160,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
             .OrderByDescending(j => Price(world, at, j.Item, faction) / Math.Max(1, j.Item.Quantity)).ToList();
         if (junk.Count == 0)
         {
-            world.PostAll(Sellers(world, at).Any() ? "You have no junk this shop takes." : "Nobody is close enough to the shop.");
+            if (!quiet) world.PostAll(Sellers(world, at).Any() ? "You have no junk this shop takes." : "Nobody is close enough to the shop.");
             return;
         }
         int wanted = junk.Sum(j => j.Item.Quantity), sold = 0;
@@ -175,7 +209,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
             }
         string shop = at is null ? "" : world.ShownName(world.Characters.Cold(at.Trader)!, ShownPlace.Window);
         bool far = at is not null && !Sellers(world, at).Any();
-        Published = new JunkView([.. lines.Values.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)], _weapons, _armour, shop, at is null ? 0 : Money(world, at), things, worth, far);
+        Published = new JunkView([.. lines.Values.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)], _weapons, _armour, shop, at is null ? 0 : Money(world, at), things, worth, far, _auto);
     }
 
     // ---- Saving
@@ -183,9 +217,10 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     public void Write(Stream stream)
     {
         using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
-        w.Write(1);
+        w.Write(2);
         w.Write(_weapons);
         w.Write(_armour);
+        w.Write(_auto);
         w.Write(_marks.Count);
         foreach (var (key, junk) in _marks.OrderBy(m => m.Key, StringComparer.Ordinal))
         {
@@ -198,9 +233,11 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _marks.Clear();
-        (_weapons, _armour) = (0, 0);
-        if (r.ReadInt32() != 1) return;
+        (_weapons, _armour, _auto) = (0, 0, false);
+        int version = r.ReadInt32();
+        if (version is < 1 or > 2) return;
         (_weapons, _armour) = (r.ReadInt32(), r.ReadInt32());
+        if (version > 1) _auto = r.ReadBoolean();
         for (int i = r.ReadInt32(); i > 0; i--) _marks[r.ReadString()] = r.ReadBoolean();
     }
 
@@ -213,5 +250,30 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         Publish(world);
         File.AppendAllText(Path.Combine(folder, "test.txt"), $"tick {world.Tick} shop '{Published.Shop}' {Published.ShopMoney}: {Published.Things} worth {Published.Worth}\n"
             + string.Join("", Published.Lines.Select(l => $"  {l.Name} x{l.Count} {(l.Junk ? "JUNK" : "keep")} {l.Price} {l.WhyNot}\n")));
+    }
+}
+
+// What's junk, as of the last change. Only for reading
+sealed record JunkRules(Dictionary<string, bool> Marks, int Weapons, int Armour, ItemFactory Items)
+{
+    // The same key JunkSystem gives an item. Null for things that can't be marked
+    public string? KeyOf(string record, int level)
+    {
+        if (Items.Info(record) is not { } info) return null;
+        int grade = ShopQuality.HasQuality(info.Type) ? ShopQuality.GradeOf(info.Type, ItemInstance.GearLevelOf(info.Type, level)) : -1;
+        return record + "|" + grade;
+    }
+
+    public bool Junk(string key)
+    {
+        if (Marks.TryGetValue(key, out bool junk)) return junk;
+        int cut = key.LastIndexOf('|');
+        if (cut < 0 || !int.TryParse(key.AsSpan(cut + 1), out int grade) || grade < 0 || Items.Info(key[..cut]) is not { } info) return false;
+        return info.Type switch
+        {
+            FcsRecordType.Weapon or FcsRecordType.Crossbow => grade <= Weapons,
+            FcsRecordType.Armour => grade <= Armour,
+            _ => false,
+        };
     }
 }

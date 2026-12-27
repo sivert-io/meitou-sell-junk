@@ -1,5 +1,7 @@
 using System.Numerics;
 using Meitou.Data.Ui;
+using Meitou.Game.Host.Input;
+using Meitou.Game.Ui;
 using Meitou.Game.Ui.Hud;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -7,15 +9,23 @@ using Meitou.Simulation;
 namespace SellJunk;
 
 // The list of what everyone carries with a button on each line, and a small panel that shows up while you're in a shop
-sealed class JunkWindow(ModContext context)
+sealed class JunkWindow(ModContext context) : IUiExtension
 {
     const string Id = "junk";
     const float Width = 620, Height = 600, DockW = 330, DockH = 44;
 
     static readonly string[] Weapons = ["None", "Rusted", "Refitted", "Catun", "Mk"], Armour = ["None", "Prototype", "Shoddy", "Standard", "High"];
 
+    // For testing: with MEITOU_JUNK_TEST=1 a file named mark.txt counts as the key
+    static readonly bool Testing = Environment.GetEnvironmentVariable("MEITOU_JUNK_TEST") == "1";
+
     bool _noWindow, _broken, _trading;
     long _asked;
+    (string Key, string Name, long At) _pointed;        // the item under the mouse, from its tooltip
+
+    string IUiExtension.Id => "selljunk";
+
+    void IUiExtension.Register(UiRegistration registration) => registration.AddItemTooltipLines(Tooltip);
 
     public void Register()
     {
@@ -46,16 +56,42 @@ sealed class JunkWindow(ModContext context)
             _noWindow = false;
             frame.Notify(context.MeitouUi.Active ? "Sell Junk can't open its window. Meitou's log.txt says why." : "Sell Junk only works with the Meitou interface, not the classic one.", error: true);
         }
-        _trading = frame.Snapshot.Trade is not null;
+        if (Testing && File.Exists(Path.Combine(context.Folder, "mark.txt")))
+        {
+            File.Delete(Path.Combine(context.Folder, "mark.txt"));
+            Mark();
+        }
+        bool trading = frame.Snapshot.Trade is not null;
+        bool changed = trading != _trading;
+        if (changed) _asked = 0;
+        _trading = trading;
         bool open = context.Interface.IsWindowOpen(Id);
         JunkSystem.Wanted = open || _trading;
         if (!open) _broken = false;
         // The simulation's own turns don't come while paused
-        if (JunkSystem.Wanted && frame.Paused && Environment.TickCount64 - _asked > 500)
+        if ((JunkSystem.Wanted || changed) && frame.Paused && Environment.TickCount64 - _asked > 500)
         {
             _asked = Environment.TickCount64;
             Send(Do.Refresh);
         }
+    }
+
+    public ModKeyAction? MarkKey;
+
+    string KeyName => MarkKey?.Keys is { Count: > 0 } keys ? keys[0].DisplayName() : "";
+
+    // Turns whatever the mouse is on into junk, or back
+    public void Mark()
+    {
+        if (_pointed.Key is null || Environment.TickCount64 - _pointed.At > 400) return;
+        Send(Do.Flip, _pointed.Key);
+    }
+
+    IEnumerable<UiItemTooltipLine> Tooltip(UiItemTooltipContext item)
+    {
+        if (item.Owner is null || JunkSystem.Rules is not { } rules || rules.KeyOf(item.Record, item.Level) is not { } key) return [];
+        _pointed = (key, item.Name, Environment.TickCount64);
+        return [new UiItemTooltipLine(rules.Junk(key) ? "Junk" : "Not junk", KeyName.Length > 0 ? KeyName + " to change" : null)];
     }
 
     void Send(Do what, string key = "", int grade = -1) => context.Enqueue(new JunkCommand(what, key, grade) { Tick = context.Tick });
@@ -105,13 +141,15 @@ sealed class JunkWindow(ModContext context)
         float s = c.Scale, pad = 10 * s, x = r.X + pad, y = r.Y + 4 * s, w = r.Width - 2 * pad;
         y = Rule(c, "Weapons", Weapons, view.Weapons, Do.Weapons, x, y, w);
         y = Rule(c, "Armour", Armour, view.Armour, Do.Armour, x, y, w) + 4 * s;
-        c.Text("Everything in this grade or worse is junk. The buttons below decide about single things.", x, y, 11, c.Tokens.GreyedBright);
+        c.Text("Everything in this grade or worse is junk. For single things, use the buttons" + (KeyName.Length > 0 ? $", or point at an item and press {KeyName}." : "."), x, y, 11, c.Tokens.GreyedBright);
         y += 20 * s;
         float foot = 34 * s;
         List(c, view, new UiRect(x, y, w, r.Y + r.Height - foot - 14 * s - y));
         float by = r.Y + r.Height - foot - 6 * s;
         SellButton(c, new UiRect(x, by, 260 * s, foot), view);
-        c.Text(c.FitText(view.Shop.Length == 0 ? "Trade with a shop to sell it" : $"{view.Shop} has c.{view.ShopMoney:N0}", w - 275 * s, 12), x + 272 * s, by + 10 * s, 12, c.Tokens.Main);
+        float auto = 110 * s;
+        if (c.Button("auto", new UiRect(x + w - auto, by, auto, foot), "Automatic", selected: view.Auto, tooltip: view.Auto ? "Your junk is sold as soon as you trade with a shop. Press to sell it yourself" : "Press to sell your junk as soon as you trade with a shop")) Send(Do.Auto, "", view.Auto ? 0 : 1);
+        c.Text(c.FitText(view.Shop.Length == 0 ? "Trade with a shop to sell it" : $"{view.Shop} has c.{view.ShopMoney:N0}", w - auto - 285 * s, 12), x + 272 * s, by + 10 * s, 12, c.Tokens.Main);
     }
 
     float Rule(IMeitouCanvas c, string what, string[] names, int chosen, Do rule, float x, float y, float w)

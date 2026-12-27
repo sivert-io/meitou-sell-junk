@@ -1,3 +1,4 @@
+using Meitou.Game.Host.Input;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Network;
@@ -13,14 +14,16 @@ public sealed class SellJunkMod : IMod
         context.AddSystem("selljunk", build => new JunkSystem(context.Folder), SystemAnchor.End);
         var window = new JunkWindow(context);
         window.Register();
+        context.AddUi(window);
         context.AddFrame(window.Frame);
         context.AddKeyAction("open", "Open Sell Junk", _ => window.Toggle());
+        window.MarkKey = context.AddKeyAction("mark", "Mark as junk or keep", _ => window.Mark(), Binding.Of(Key.J).With(KeyModifiers.Ctrl));
     }
 }
 
-public enum Do : byte { Refresh, Sell, Junk, Keep, Weapons, Armour }
+public enum Do : byte { Refresh, Sell, Junk, Keep, Weapons, Armour, Flip, Auto }
 
-// Key: which thing, for Junk and Keep. Grade: the best grade that's still junk, for Weapons and Armour. -1 is none
+// Key: which thing, for Junk, Keep and Flip. Grade: the best grade that's still junk, for Weapons and Armour. -1 is none. For Auto, 1 is on
 public sealed record JunkCommand(Do What, string Key = "", int Grade = -1) : SimCommand, IPausedCommand;
 
 sealed class JunkCodec : ICommandCodec<JunkCommand>
@@ -35,7 +38,7 @@ sealed class JunkCodec : ICommandCodec<JunkCommand>
     public JunkCommand Read(BinaryReader reader, long tick)
     {
         var what = (Do)reader.ReadByte();
-        if (what > Do.Armour) throw new InvalidDataException("Unknown sell junk command.");
+        if (what > Do.Auto) throw new InvalidDataException("Unknown sell junk command.");
         return new JunkCommand(what, reader.ReadString(), Math.Clamp(reader.ReadInt32(), -1, 5)) { Tick = tick };
     }
 }
@@ -44,7 +47,7 @@ sealed class JunkCodec : ICommandCodec<JunkCommand>
 sealed record Line(string Key, string Name, int Count, bool Junk, long Price, string WhyNot);
 
 // Shop: "" when nobody is trading. Worth: what the junk would bring if the shop could pay for all of it. Far: everyone walked away from the shop
-sealed record JunkView(IReadOnlyList<Line> Lines, int Weapons, int Armour, string Shop, long ShopMoney, int Things, long Worth, bool Far = false)
+sealed record JunkView(IReadOnlyList<Line> Lines, int Weapons, int Armour, string Shop, long ShopMoney, int Things, long Worth, bool Far = false, bool Auto = false)
 {
     public static readonly JunkView Empty = new([], -1, -1, "", 0, 0, 0);
 }
