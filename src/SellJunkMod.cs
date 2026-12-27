@@ -18,6 +18,7 @@ public sealed class SellJunkMod : IMod
         context.AddFrame(window.Frame);
         context.AddKeyAction("open", "Open Sell Junk", _ => window.Toggle());
         window.MarkKey = context.AddKeyAction("mark", "Mark as junk or keep", _ => window.Mark(), Binding.Of(Key.J).With(KeyModifiers.Ctrl));
+        ItemMarks.Hook(context, window.Flip);
     }
 }
 

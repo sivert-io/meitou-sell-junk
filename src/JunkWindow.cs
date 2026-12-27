@@ -16,7 +16,7 @@ sealed class JunkWindow(ModContext context) : IUiExtension
 
     static readonly string[] Weapons = ["None", "Rusted", "Refitted", "Catun", "Mk"], Armour = ["None", "Prototype", "Shoddy", "Standard", "High"];
 
-    // For testing: with MEITOU_JUNK_TEST=1 a file named mark.txt counts as the key
+    // For testing: with MEITOU_JUNK_TEST=1 a file named mark.txt counts as the key, and middle.txt as a middle click
     static readonly bool Testing = Environment.GetEnvironmentVariable("MEITOU_JUNK_TEST") == "1";
 
     bool _noWindow, _broken, _trading;
@@ -56,11 +56,8 @@ sealed class JunkWindow(ModContext context) : IUiExtension
             _noWindow = false;
             frame.Notify(context.MeitouUi.Active ? "Sell Junk can't open its window. Meitou's log.txt says why." : "Sell Junk only works with the Meitou interface, not the classic one.", error: true);
         }
-        if (Testing && File.Exists(Path.Combine(context.Folder, "mark.txt")))
-        {
-            File.Delete(Path.Combine(context.Folder, "mark.txt"));
-            Mark();
-        }
+        if (Testing && Asked("mark.txt")) Mark();
+        if (Testing && Asked("middle.txt")) ItemMarks.TestPress();
         bool trading = frame.Snapshot.Trade is not null;
         bool changed = trading != _trading;
         if (changed) _asked = 0;
@@ -76,9 +73,20 @@ sealed class JunkWindow(ModContext context) : IUiExtension
         }
     }
 
+    bool Asked(string file)
+    {
+        string path = Path.Combine(context.Folder, file);
+        if (!File.Exists(path)) return false;
+        File.Delete(path);
+        return true;
+    }
+
     public ModKeyAction? MarkKey;
 
-    string KeyName => MarkKey?.Keys is { Count: > 0 } keys ? keys[0].DisplayName() : "";
+    // What to press on an item, "" when there is nothing
+    string KeyName => ItemMarks.Clicks ? "Middle-click" : MarkKey?.Keys is { Count: > 0 } keys ? keys[0].DisplayName() : "";
+
+    public void Flip(string key) => Send(Do.Flip, key);
 
     // Turns whatever the mouse is on into junk, or back
     public void Mark()
@@ -89,7 +97,7 @@ sealed class JunkWindow(ModContext context) : IUiExtension
 
     IEnumerable<UiItemTooltipLine> Tooltip(UiItemTooltipContext item)
     {
-        if (item.Owner is null || JunkSystem.Rules is not { } rules || rules.KeyOf(item.Record, item.Level) is not { } key) return [];
+        if (item.Owner is null || JunkSystem.Rules is not { } rules || rules.KeyOf(item.Record, item.Level) is not { } key || ItemMarks.OnWorn) return [];
         _pointed = (key, item.Name, Environment.TickCount64);
         return [new UiItemTooltipLine(rules.Junk(key) ? "Junk" : "Not junk", KeyName.Length > 0 ? KeyName + " to change" : null)];
     }
@@ -141,7 +149,7 @@ sealed class JunkWindow(ModContext context) : IUiExtension
         float s = c.Scale, pad = 10 * s, x = r.X + pad, y = r.Y + 4 * s, w = r.Width - 2 * pad;
         y = Rule(c, "Weapons", Weapons, view.Weapons, Do.Weapons, x, y, w);
         y = Rule(c, "Armour", Armour, view.Armour, Do.Armour, x, y, w) + 4 * s;
-        c.Text("Everything in this grade or worse is junk. For single things, use the buttons" + (KeyName.Length > 0 ? $", or point at an item and press {KeyName}." : "."), x, y, 11, c.Tokens.GreyedBright);
+        c.Text("Everything in this grade or worse is junk. For single things, use the buttons" + (ItemMarks.Clicks ? ", or middle-click an item in a bag or chest." : KeyName.Length > 0 ? $", or point at an item and press {KeyName}." : "."), x, y, 11, c.Tokens.GreyedBright);
         y += 20 * s;
         float foot = 34 * s;
         List(c, view, new UiRect(x, y, w, r.Y + r.Height - foot - 14 * s - y));
