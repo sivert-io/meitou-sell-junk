@@ -10,6 +10,7 @@ public sealed class SellJunkMod : IMod
 {
     public void Initialize(ModContext context)
     {
+        Look.Warm();
         context.RegisterCommand("selljunk.do", new JunkCodec());
         context.AddSystem("selljunk", build => new JunkSystem(context.Folder), SystemAnchor.End);
         var window = new JunkWindow(context);

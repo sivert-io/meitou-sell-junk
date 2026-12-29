@@ -112,7 +112,7 @@ sealed class JunkWindow(ModContext context) : IUiExtension
         string text = view.Shop.Length == 0 ? "Sell junk" : view.Far ? "Too far from the shop" : view.Things == 0 ? "No junk to sell" : $"Sell {Things(view.Things)} for c.{Math.Min(view.Worth, view.ShopMoney):N0}";
         string tip = view.Shop.Length == 0 ? "Trade with a shop first" : view.Far ? "Someone has to stand next to the trader" : view.Worth > view.ShopMoney ? $"Your junk is worth c.{view.Worth:N0}, but {view.Shop} only has c.{view.ShopMoney:N0}. The dearest things go first"
             : "Sells all your junk, from everyone near the shop. You can buy it back while the trade is open";
-        if (c.Button("sell", r, text, selected: can, disabled: !can, tooltip: tip)) Send(Do.Sell);
+        if (c.PaperButton("sell", r, text, disabled: !can, tooltip: tip)) Send(Do.Sell);
     }
 
     void Dock(IMeitouCanvas c, UiRect r)
@@ -146,66 +146,55 @@ sealed class JunkWindow(ModContext context) : IUiExtension
     void Draw(IMeitouCanvas c, UiRect r)
     {
         var view = JunkSystem.Published;
-        float s = c.Scale, pad = 10 * s, x = r.X + pad, y = r.Y + 4 * s, w = r.Width - 2 * pad;
+        var t = c.Tokens;
+        float s = c.Scale, pad = 12 * s, x = r.X + pad, y = r.Y + 9 * s, w = r.Width - 2 * pad;
+        Look.Heading(c, "Always junk: this grade and everything worse", x, y);
+        y += 19 * s;
         y = Rule(c, "Weapons", Weapons, view.Weapons, Do.Weapons, x, y, w);
-        y = Rule(c, "Armour", Armour, view.Armour, Do.Armour, x, y, w) + 4 * s;
-        c.Text("Everything in this grade or worse is junk. For single things, use the buttons" + (ItemMarks.Clicks ? ", or middle-click an item in a bag or chest." : KeyName.Length > 0 ? $", or point at an item and press {KeyName}." : "."), x, y, 11, c.Tokens.GreyedBright);
-        y += 20 * s;
-        float foot = 34 * s;
-        List(c, view, new UiRect(x, y, w, r.Y + r.Height - foot - 14 * s - y));
-        float by = r.Y + r.Height - foot - 6 * s;
-        SellButton(c, new UiRect(x, by, 260 * s, foot), view);
-        float auto = 110 * s;
-        if (c.Button("auto", new UiRect(x + w - auto, by, auto, foot), "Automatic", selected: view.Auto, tooltip: view.Auto ? "Your junk is sold as soon as you trade with a shop. Press to sell it yourself" : "Press to sell your junk as soon as you trade with a shop")) Send(Do.Auto, "", view.Auto ? 0 : 1);
-        c.Text(c.FitText(view.Shop.Length == 0 ? "Trade with a shop to sell it" : $"{view.Shop} has c.{view.ShopMoney:N0}", w - auto - 285 * s, 12), x + 272 * s, by + 10 * s, 12, c.Tokens.Main);
+        y = Rule(c, "Armour", Armour, view.Armour, Do.Armour, x, y, w) + 9 * s;
+
+        Look.Heading(c, "What your people carry: tick what's junk", x, y);
+        Look.Right(c, ItemMarks.Clicks ? "Or middle-click an item in a bag or chest" : KeyName.Length > 0 ? $"Or point at an item and press {KeyName}" : "", x + w, y, 11, t.GreyedBright);
+        y += 19 * s;
+        float foot = r.Y + r.Height - 46 * s;
+        List(c, view, new UiRect(x, y, w, foot - 10 * s - y));
+
+        // The switch on the left, the button that does the job on the right
+        c.Rule(x, foot, w, soft: true);
+        float auto = 118 * s, sell = 230 * s, by = foot + 9 * s, bh = 32 * s;
+        if (c.StanceToggle("auto", new UiRect(x, by, auto, bh), "Automatic", view.Auto, tooltip: view.Auto ? "Your junk is sold as soon as you trade with a shop. Press to sell it yourself" : "Press to sell your junk as soon as you trade with a shop")) Send(Do.Auto, "", view.Auto ? 0 : 1);
+        SellButton(c, new UiRect(x + w - sell, by, sell, bh), view);
+        c.Text(Look.Fit(c, view.Shop.Length == 0 ? "Trade with a shop to sell it" : $"{view.Shop} has c.{view.ShopMoney:N0}", w - auto - sell - 26 * s, 12), x + auto + 13 * s, by + 10 * s, 12, t.GreyedBright);
     }
 
     float Rule(IMeitouCanvas c, string what, string[] names, int chosen, Do rule, float x, float y, float w)
     {
-        float s = c.Scale, label = 80 * s, gap = 4 * s, bw = (w - label) / names.Length - gap, h = 26 * s;
+        float s = c.Scale, label = 74 * s, h = 26 * s;
         c.Text(what, x, y + 6 * s, 12, c.Tokens.Main);
-        for (int i = 0; i < names.Length; i++)
-            if (c.Button(what + i, new UiRect(x + label + i * (bw + gap), y, bw, h), names[i], selected: chosen == i - 1,
-                tooltip: i == 0 ? $"No {what.ToLowerInvariant()} is junk unless you say so below" : i == 1 ? $"{names[i]} {what.ToLowerInvariant()} is junk" : $"{names[i]} {what.ToLowerInvariant()} and everything worse is junk")) Send(rule, "", i - 1);
-        return y + h + 5 * s;
+        int pressed = Look.Options(c, what, new UiRect(x + label, y, w - label, h), [.. names.Select((name, i) => (name, (string?)(i == 0 ? $"No {what.ToLowerInvariant()} is junk unless you say so below" : i == 1 ? $"{name} {what.ToLowerInvariant()} is junk" : $"{name} {what.ToLowerInvariant()} and everything worse is junk")))], chosen + 1);
+        if (pressed >= 0) Send(rule, "", pressed - 1);
+        return y + h + 7 * s;
     }
 
     void List(IMeitouCanvas c, JunkView view, UiRect r)
     {
-        float s = c.Scale, rowH = 28 * s, gap = 2 * s, side = 74 * s;
+        float s = c.Scale, side = 72 * s;
         var t = c.Tokens;
         if (view.Lines.Count == 0)
         {
-            c.Text("Nobody carries anything loose.", r.X + 8 * s, r.Y + 8 * s, 12, t.GreyedBright);
+            c.Well(r);
+            c.Text("Nobody carries anything loose.", r.X + 12 * s, r.Y + 12 * s, 13, t.PaperLight);
+            c.Text("What your people pick up shows up here, and you choose what to sell.", r.X + 12 * s, r.Y + 32 * s, 12, t.GreyedBright);
             return;
         }
-        float content = view.Lines.Count * (rowH + gap) + gap, offset = c.BeginScrollWell("things", r, content);
-        try
+        Look.List(c, "things", r, view.Lines.Count, 27 * s, (i, row) =>
         {
-            for (int i = 0; i < view.Lines.Count; i++)
-            {
-                var line = view.Lines[i];
-                float y = r.Y + gap + i * (rowH + gap) - offset, right = r.X + r.Width - 16 * s;
-                if (y < r.Y - 1 || y + rowH > r.Y + r.Height + 1) continue;     // the game's buttons ignore the well's clip, so only whole rows
-                if (c.Button("line" + i, new UiRect(right - side, y, side, rowH), line.Junk ? "Junk" : "Keep", selected: line.Junk,
-                    tooltip: line.Junk ? "This gets sold. Press to keep it" : "This stays with you. Press to make it junk")) Send(line.Junk ? Do.Keep : Do.Junk, line.Key);
-                string end = line.WhyNot.Length > 0 ? line.WhyNot : line.Price > 0 ? $"c.{line.Price:N0}" : "";
-                float ew = c.MeasureText(end, 12), text = right - side - 10 * s - ew;
-                c.Text(end, text, y + 7 * s, 12, line.WhyNot.Length > 0 ? t.BadBright : t.BrassLight);
-                c.Text(c.FitText(line.Count > 1 ? $"{line.Name} x{line.Count}" : line.Name, text - r.X - 18 * s, 12), r.X + 8 * s, y + 7 * s, 12, line.Junk ? t.BrassLight : t.Main);
-            }
-        }
-        finally { c.EndScrollWell(); }
-        ScrollBar(c, r, content, offset);
-    }
-
-    static void ScrollBar(IMeitouCanvas c, UiRect well, float content, float offset)
-    {
-        float most = content - well.Height;
-        if (most <= 1) return;
-        float s = c.Scale, track = MathF.Max(16, well.Height - 8), thumb = Math.Clamp(track * well.Height / content, MathF.Min(track, 20), track);
-        float x = well.X + well.Width - 9 * s;
-        c.Well(new UiRect(x, well.Y + 4, 6 * s, track), 3 * s);
-        c.PaperCard(new UiRect(x, well.Y + 4 + offset / most * (track - thumb), 6 * s, thumb), 3 * s);
+            var line = view.Lines[i];
+            if (Look.TickRow(c, "line" + i, row, "Junk", line.Junk, tooltip: line.Junk ? "This gets sold. Press to keep it" : "This stays with you. Press to make it junk")) Send(line.Junk ? Do.Keep : Do.Junk, line.Key);
+            float ty = row.Y + (row.Height - 13 * s) / 2, right = row.X + row.Width - side - 16 * s;
+            string end = line.WhyNot.Length > 0 ? line.WhyNot : line.Price > 0 ? $"c.{line.Price:N0}" : "";
+            float wide = Look.Right(c, end, right, ty, 12, line.WhyNot.Length > 0 ? t.BadBright : t.BrassLight);
+            c.Text(Look.Fit(c, line.Count > 1 ? $"{line.Name} x{line.Count}" : line.Name, right - wide - row.X - 24 * s, 12), row.X + 10 * s, ty, 12, line.Junk ? t.PaperLight : t.Main);
+        });
     }
 }
