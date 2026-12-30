@@ -1,5 +1,5 @@
 [h1]Sell Junk[/h1]
-[b]Early version.[/b] I've tested it in the game, but it hasn't been played much yet. If something is off, or you want it to work differently, leave a comment.
+[b]Early version.[/b] It's been tested in the game, but nobody has played with it for long yet. If something is off, or you want it to work differently, leave a comment.
 
 You beat a group of bandits and took everything they had. Now you're in the shop, looking at every sword to see if it's one of the good ones. Then you do it again for the next person. And at some point you sell the wrong one.
 

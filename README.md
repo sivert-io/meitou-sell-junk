@@ -4,7 +4,7 @@
 
 Sell all your rusted swords with one click.
 
-> **Early version.** I've tested it in the game, but it hasn't been played much yet. If something is off, or you want it to work differently, [open an issue](https://github.com/sivert-io/meitou-sell-junk/issues).
+> **Early version.** It's been tested in the game, but nobody has played with it for long yet. If something is off, or you want it to work differently, [open an issue](https://github.com/sivert-io/meitou-sell-junk/issues).
 
 | | |
 |---|---|
