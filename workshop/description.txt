@@ -1,85 +1,54 @@
 [h1]Sell Junk[/h1]
-[b]Early Alpha.[/b] It's been tested in the game, but nobody has played with it for long yet. If something is off, or you want it to work differently, leave a comment.
+[b]Early Alpha.[/b] If something is off, or you want it to work differently, leave a comment.
 
-You beat a group of bandits and took everything they had. Now you're in the shop, looking at every sword to see if it's one of the good ones. Then you do it again for the next person. And at some point you sell the wrong one.
+You beat a group of bandits and took everything they had. Now you're in the shop, looking at every sword to see if it's one of the good ones. And at some point you sell the wrong one.
 
-With Sell Junk you decide once what junk is. When you trade with a shop, one button sells all of it, from everyone in your group who is close to the shop. You see the price before you click.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_1_trade.jpg[/img]
+With Sell Junk you decide once what junk is. When you trade with a shop, one button sells all of it. You see the price before you click.
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] 0.51.0 or newer[/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
+[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_1_trade.jpg[/img]
+
+[b]For more details, pictures and help, visit [url=https://mods.sivert.io/sell-junk]mods.sivert.io/sell-junk[/url][/b]
+
 [hr][/hr]
 
-[h2]Features[/h2]
+[h2]What it does[/h2]
 [list]
-[*][b]Everyone's bags at once.[/b] You don't have to switch between people.
+[*][b]Everyone's bags at once.[/b] Everyone in your group who is close to the shop.
 [*][b]Best things first.[/b] If the shop is short on money, the most expensive junk goes first.
 [*][b]Won't get you in trouble.[/b] Things you stole from them, and things they don't allow, stay in the bag.
-[*][b]Never sells what you wear.[/b] Only loose things in bags are sold. Locked items and bags with something in them stay too.
+[*][b]Never sells what you wear.[/b] Locked and unique items stay too, unless you mark a unique one yourself.
 [/list]
+
+[h2]How to start[/h2]
+Click [b]Mods[/b] above the command dock in the bottom right and pick [b]Sell Junk[/b], and choose which grades are junk. Or middle-click things in a bag. Then trade with a shop and click [b]Sell[/b].
+
+It needs the Meitou interface, not the classic one.
 
 [hr][/hr]
 
-[h2]How to use it[/h2]
-[h3]1. Open the window[/h3]
-Click [b]Mods[/b] above the command dock in the bottom right, and then [b]Sell Junk[/b]. When you're trading, you can also click [b]Choose[/b] next to the sell button.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_2_menu.jpg[/img]
-
-[h3]2. Say what's junk[/h3]
-Pick a grade for weapons and one for armour. That grade and everything worse is junk. In the list below you can tick single things.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_3_window.jpg[/img]
-
-[h3]3. Or mark it in the bag[/h3]
-Middle-click anything in a bag or a chest to make it junk. Middle-click it again to keep it. Junk has a little bin on its picture.
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_4_mark.jpg[/img]
-
-[h3]4. Sell it[/h3]
-Trade with a shop and click the [b]Sell[/b] button under the trade window. Did something go that you wanted to keep? Buy it back while the trade is still open.
-
-[h3]5. Or let it sell by itself[/h3]
-Turn on [b]Automatic[/b] in the window, and your junk is sold as soon as you trade with a shop.
+[h2]Works with[/h2]
+[list]
+[*][b]My other mods:[/b] all twelve work together. Each one works on its own too.
+[*][b]Fiefdom:[/b] works fine with it.
+[*][b]Item rotation:[/b] if that's on, the middle button turns items. Point at the item and press [b]Ctrl+J[/b] instead.
+[/list]
+Tested with Fiefdom 1.1.1. Does something clash with another mod? Tell me in a comment, and I'll look at it.
 
 [hr][/hr]
 
 [h2]Install[/h2]
 [olist]
 [*]Get [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] if you don't have it. This mod does nothing in normal Kenshi.
-[*]Subscribe here.
-[*]Turn on [b]SellJunk[/b] in the Meitou launcher's mod list.
-[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time: it loads the mods your save was made with, so this one won't be on.
+[*]Subscribe here, and turn on [b]SellJunk[/b] in the Meitou launcher's mod list.
+[*]Click [b]Main menu[/b] in the launcher and load your save from there. Don't use Continue the first time, or the mod won't be on.
 [/olist]
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/launcher.jpg[/img]
+
+Still not working? Look at [url=https://mods.sivert.io/sell-junk]the mod's page[/url], or leave a comment with your Meitou version and what you see.
 
 [hr][/hr]
-
-[h2]Good to know[/h2]
-[list]
-[*]It needs the Meitou interface, not the classic one.
-[*]Unique items are never junk unless you say so yourself.
-[*]If your world has Item rotation on, the middle button turns items instead. Point at the item and press Ctrl+J to mark it.
-[*]You can change Ctrl+J in the game's controls, and set a key for the window there too.
-[/list]
-
-[hr][/hr]
-
-[h2]Something not working?[/h2]
-[list]
-[*]Check that the mod is on in the launcher, and that you started with [b]Main menu[/b], not Continue.
-[*]Is there no price on the button? Click [b]Choose[/b] to see why. Things the shop won't take say so in the list.
-[*]Does it say [b]Too far from the shop[/b]? Somebody has to stand next to the trader.
-[*]Does it only sell some of it? The shop ran out of money. Try the next one.
-[*]Still stuck? Leave a comment with your Meitou version and what you see. A screenshot helps a lot. You can also [url=https://github.com/sivert-io/meitou-sell-junk/issues]report it on GitHub[/url].
-[/list]
-
-[hr][/hr]
-
-[h2]My other mods[/h2]
-Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]See them all in one collection.[/url]
 
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/collection.jpg[/img][/url]
-
-[hr][/hr]
-
-Guide with pictures: [url=https://mods.sivert.io/sell-junk]mods.sivert.io/sell-junk[/url]
-Source: [url=https://github.com/sivert-io/meitou-sell-junk]github.com/sivert-io/meitou-sell-junk[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]All my mods in one collection[/url] - [url=https://github.com/sivert-io/meitou-sell-junk]Source code[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.
