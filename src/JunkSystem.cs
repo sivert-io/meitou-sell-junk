@@ -151,13 +151,16 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         Sell(world, quiet: true);
     }
 
+    // The dearest first, so the shop's money goes to what's worth the most
+    List<(int Seller, ItemInstance Item)> Sellable(World world, Counter at, int faction) =>
+        [.. Sellers(world, at).SelectMany(s => world.Characters.Cold(s)!.Inventory!.All().Where(i => Loose(i) && Junk(i) && WhyNot(world, at, i, faction) == "").Select(i => (Seller: s, Item: i)))
+            .OrderByDescending(j => Price(world, at, j.Item, faction) / Math.Max(1, j.Item.Quantity))];
+
     void Sell(World world, bool quiet = false)
     {
         if (Open(world) is not { } at) return;
         int faction = world.Player.Faction;
-        // The dearest first, so the shop's money goes to what's worth the most
-        var junk = Sellers(world, at).SelectMany(s => world.Characters.Cold(s)!.Inventory!.All().Where(i => Loose(i) && Junk(i) && WhyNot(world, at, i, faction) == "").Select(i => (Seller: s, Item: i)))
-            .OrderByDescending(j => Price(world, at, j.Item, faction) / Math.Max(1, j.Item.Quantity)).ToList();
+        var junk = Sellable(world, at, faction);
         if (junk.Count == 0)
         {
             if (!quiet) world.PostAll(Sellers(world, at).Any() ? "You have no junk this shop takes." : "Nobody is close enough to the shop.");
@@ -193,8 +196,19 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         var at = Open(world);
         int faction = world.Player.Faction;
         var lines = new Dictionary<string, Line>();
-        int things = 0;
+        int things = 0, left = 0;
         long worth = 0;
+        if (at is not null)
+        {
+            // The same way as the sale goes, so the button says what you'll really get
+            long money = Money(world, at);
+            foreach (var (_, item) in Sellable(world, at, faction))
+            {
+                int n = at.Trade.Affordable(world, at.Window, at.Market, item, item.Quantity, true, at.Shop.Terms, faction, money - worth);
+                if (n > 0) worth += at.Trade.Price(world, at.Window, at.Market, item, n, true, at.Shop.Terms, faction);
+                (things, left) = (things + n, left + item.Quantity - n);
+            }
+        }
         foreach (int seller in Sellers(world, at))
             foreach (var item in world.Characters.Cold(seller)!.Inventory!.All())
             {
@@ -202,14 +216,13 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
                 string key = KeyOf(item), why = at is null ? "" : WhyNot(world, at, item, faction);
                 bool junk = Junk(item);
                 long price = at is null || why != "" ? 0 : Price(world, at, item, faction);
-                if (junk && at is not null && why == "") (things, worth) = (things + item.Quantity, worth + price);
                 lines[key] = lines.TryGetValue(key, out var line)
                     ? line with { Count = line.Count + item.Quantity, Price = line.Price + price, WhyNot = why == "" ? line.WhyNot : why }
                     : new Line(key, ShopQuality.LabelWithGrade(item).Trim(), item.Quantity, junk, price, why);
             }
         string shop = at is null ? "" : world.ShownName(world.Characters.Cold(at.Trader)!, ShownPlace.Window);
         bool far = at is not null && !Sellers(world, at).Any();
-        Published = new JunkView([.. lines.Values.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)], _weapons, _armour, shop, at is null ? 0 : Money(world, at), things, worth, far, _auto);
+        Published = new JunkView([.. lines.Values.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)], _weapons, _armour, shop, at is null ? 0 : Money(world, at), things, worth, left, far, _auto);
     }
 
     // ---- Saving

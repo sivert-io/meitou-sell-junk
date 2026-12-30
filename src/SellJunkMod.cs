@@ -48,8 +48,8 @@ sealed class JunkCodec : ICommandCodec<JunkCommand>
 // One line in the window: all of the same thing in the same grade. Price is what this shop pays for the lot, 0 outside a shop
 sealed record Line(string Key, string Name, int Count, bool Junk, long Price, string WhyNot);
 
-// Shop: "" when nobody is trading. Worth: what the junk would bring if the shop could pay for all of it. Far: everyone walked away from the shop
-sealed record JunkView(IReadOnlyList<Line> Lines, int Weapons, int Armour, string Shop, long ShopMoney, int Things, long Worth, bool Far = false, bool Auto = false)
+// Shop: "" when nobody is trading. Things and Worth: what gets sold and for how much. Left: junk the shop has no money for. Far: everyone walked away from the shop
+sealed record JunkView(IReadOnlyList<Line> Lines, int Weapons, int Armour, string Shop, long ShopMoney, int Things, long Worth, int Left = 0, bool Far = false, bool Auto = false)
 {
     public static readonly JunkView Empty = new([], -1, -1, "", 0, 0, 0);
 }

@@ -16,7 +16,7 @@ sealed class JunkWindow(ModContext context) : IUiExtension
 
     static readonly string[] Weapons = ["None", "Rusted", "Refitted", "Catun", "Mk"], Armour = ["None", "Prototype", "Shoddy", "Standard", "High"];
 
-    // For testing: with MEITOU_JUNK_TEST=1 a file named mark.txt counts as the key, and middle.txt as a middle click
+    // For testing: with MEITOU_JUNK_TEST=1 a file named mark.txt counts as the key
     static readonly bool Testing = Environment.GetEnvironmentVariable("MEITOU_JUNK_TEST") == "1";
 
     bool _noWindow, _broken, _trading;
@@ -57,7 +57,6 @@ sealed class JunkWindow(ModContext context) : IUiExtension
             frame.Notify(context.MeitouUi.Active ? "Sell Junk can't open its window. Meitou's log.txt says why." : "Sell Junk only works with the Meitou interface, not the classic one.", error: true);
         }
         if (Testing && Asked("mark.txt")) Mark();
-        if (Testing && Asked("middle.txt")) ItemMarks.TestPress();
         bool trading = frame.Snapshot.Trade is not null;
         bool changed = trading != _trading;
         if (changed) _asked = 0;
@@ -109,8 +108,8 @@ sealed class JunkWindow(ModContext context) : IUiExtension
     void SellButton(IMeitouCanvas c, UiRect r, JunkView view)
     {
         bool can = view.Shop.Length > 0 && view.Things > 0;
-        string text = view.Shop.Length == 0 ? "Sell junk" : view.Far ? "Too far from the shop" : view.Things == 0 ? "No junk to sell" : $"Sell {Things(view.Things)} for c.{Math.Min(view.Worth, view.ShopMoney):N0}";
-        string tip = view.Shop.Length == 0 ? "Trade with a shop first" : view.Far ? "Someone has to stand next to the trader" : view.Worth > view.ShopMoney ? $"Your junk is worth c.{view.Worth:N0}, but {view.Shop} only has c.{view.ShopMoney:N0}. The dearest things go first"
+        string text = view.Shop.Length == 0 ? "Sell junk" : view.Far ? "Too far from the shop" : view.Things > 0 ? $"Sell {Things(view.Things)} for c.{view.Worth:N0}" : view.Left > 0 ? "The shop can't afford it" : "No junk to sell";
+        string tip = view.Shop.Length == 0 ? "Trade with a shop first" : view.Far ? "Someone has to stand next to the trader" : view.Left > 0 ? $"{view.Shop} only has c.{view.ShopMoney:N0}, so {Things(view.Left)} won't be sold"
             : "Sells all your junk, from everyone near the shop. You can buy it back while the trade is open";
         if (c.PaperButton("sell", r, text, disabled: !can, tooltip: tip)) Send(Do.Sell);
     }

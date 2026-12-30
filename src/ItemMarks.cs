@@ -98,9 +98,6 @@ static class ItemMarks
         Box(10, 8.6f, 1, 4.8f, dark);
     }
 
-    // The game's own way in for a press, so the test goes the same way as a real one
-    public static void TestPress() => _context!.Log($"middle click taken: {_player?.MouseDown(MouseButton.Middle, _player.Mouse, false)}");
-
     static bool BeforePress(PlayerInterface __instance, MouseButton button, Vector2 p, ref bool __result)
     {
         if (button != MouseButton.Middle || !_click) return true;
