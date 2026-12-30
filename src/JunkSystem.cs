@@ -122,14 +122,17 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         return !terms.BuysIllegal && at.Trade.IsIllegal(world, at.Market, terms, item.Record) ? "forbidden here" : "";
     }
 
+    // Squads that run themselves, like the townspeople in the Fiefdom mod, get their orders from whoever runs them
+    static bool Led(World world, CharacterCold cold) => world.Squads.Find(cold.SquadId) is not { Independent: true };
+
     static IEnumerable<int> Sellers(World world, Counter? at)
     {
         // The game leaves the trade open when the customer wanders off, but they can't sell anything from there
-        if (at is not null) return at.Trade.Sellers(world, at.Window, at.Customer, at.Trader).Where(s => TradeSystem.InReach(world, s, at.Trader, at.Trade.Settings.PassRange)).ToList();
+        if (at is not null) return at.Trade.Sellers(world, at.Window, at.Customer, at.Trader).Where(s => TradeSystem.InReach(world, s, at.Trader, at.Trade.Settings.PassRange) && world.Characters.Cold(s) is { } c && Led(world, c)).ToList();
         var people = new List<int>();
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
-            if (table.Cold(slot) is { IsPlayer: true, DiedTick: < 0, Inventory: not null } cold && cold.Faction == world.Player.Faction) people.Add(slot);
+            if (table.Cold(slot) is { IsPlayer: true, DiedTick: < 0, Inventory: not null } cold && cold.Faction == world.Player.Faction && Led(world, cold)) people.Add(slot);
         return people;
     }
 
