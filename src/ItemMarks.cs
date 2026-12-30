@@ -100,8 +100,8 @@ static class ItemMarks
 
     static bool BeforePress(PlayerInterface __instance, MouseButton button, Vector2 p, ref bool __result)
     {
+        _player = __instance;      // on any press, so the window knows about middle-click before a bag has been open
         if (button != MouseButton.Middle || !_click) return true;
-        _player = __instance;
         try
         {
             var player = __instance;

@@ -2,14 +2,20 @@
 
 # Meitou Sell Junk
 
-Mark things as junk once and sell all of it with one button.
+Sell all your rusted swords with one click.
+
+> **Early version.** I've tested it in the game, but it hasn't been played much yet. If something is off, or you want it to work differently, [open an issue](https://github.com/sivert-io/meitou-sell-junk/issues).
 
 | | |
 |---|---|
-| **Tested on** | Meitou TODO |
+| **Website** | [mods.sivert.io/sell-junk](https://mods.sivert.io/sell-junk) |
+| **Needs** | Meitou 0.51.0 or newer |
+| **Tested on** | Meitou 0.53.0 |
 | **License** | [PolyForm Noncommercial 1.0.0](LICENSE.md) |
 
 An unofficial community mod for [Meitou](https://github.com/VlcekM/MeitouClient), the open-source Kenshi client. The Meitou team didn't make it and doesn't endorse it.
+
+![The sell button under the trade window](images/sj_1_trade.jpg)
 
 ## Install
 
@@ -41,18 +47,39 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ## How to use it
 
-**1. TODO first step.** TODO say where to click.
+**1. Open the window.** Click **Mods** above the command dock in the bottom right, and then **Sell Junk**. When you're trading, you can also click **Choose** next to the sell button.
 
-![TODO what the picture shows](images/TODO.png)
+![Sell Junk in the Mods menu](images/sj_2_menu.jpg)
+
+**2. Say what's junk.** Pick a grade for weapons and one for armour. That grade and everything worse is junk. In the list below you can tick single things.
+
+![Rusted swords and an old hat are junk, and the rest is kept](images/sj_3_window.jpg)
+
+**3. Or mark it in the bag.** Middle-click anything in a bag or a chest to make it junk. Middle-click it again to keep it. Junk has a little bin on its picture.
+
+![Junk in the bags, each thing with a little bin on it](images/sj_4_mark.jpg)
+
+**4. Sell it.** Trade with a shop and click the **Sell** button under the trade window. Did something go that you wanted to keep? Buy it back while the trade is still open.
+
+**5. Or let it sell by itself.** Turn on **Automatic** in the window, and your junk is sold as soon as you trade with a shop.
 
 ## Good to know
 
-- TODO limits, and what to do before removing the mod.
+- Everyone's bags at once. You don't have to switch between people.
+- Best things first. If the shop is short on money, the most expensive junk goes first.
+- Won't get you in trouble. Things you stole from them, and things they don't allow, stay in the bag.
+- Never sells what you wear. Only loose things in bags are sold. Locked items and bags with something in them stay too.
+- It needs the Meitou interface, not the classic one.
+- Unique items are never junk unless you say so yourself.
+- If your world has Item rotation on, the middle button turns items instead. Point at the item and press Ctrl+J to mark it.
+- You can change Ctrl+J in the game's controls, and set a key for the window there too.
 
 ## Something not working?
 
 - Check that the mod is on in the launcher, and that you started with **Main menu**, not **Continue**.
-- TODO the button or menu people won't find, and what it needs before it shows.
+- Is there no price on the button? Click **Choose** to see why. Things the shop won't take say so in the list.
+- Does it say **Too far from the shop**? Somebody has to stand next to the trader.
+- Does it only sell some of it? The shop ran out of money. Try the next one.
 - Still stuck? [Open an issue](https://github.com/sivert-io/meitou-sell-junk/issues) with your Meitou version and what you see. A screenshot helps a lot.
 
 <details>
@@ -69,7 +96,7 @@ Needs the .NET 11 SDK. Run `.\build.ps1`. It builds the mod and copies it to Ken
 
 ## My other mods
 
-Each mod works on its own. [Get them all in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187)
+Each mod works on its own. [Get them all in one collection.](https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187) Or see them all at [mods.sivert.io](https://mods.sivert.io).
 
 [![Meitou Work Manager](https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg)](https://github.com/sivert-io/meitou-work-manager)
 

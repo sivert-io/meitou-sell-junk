@@ -1,7 +1,43 @@
 [h1]Sell Junk[/h1]
-Mark things as junk once and sell all of it with one button.
+[b]Early version.[/b] I've tested it in the game, but it hasn't been played much yet. If something is off, or you want it to work differently, leave a comment.
 
-[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url][/b], the open-source Kenshi client. Tested on Meitou TODO.
+You beat a group of bandits and took everything they had. Now you're in the shop, looking at every sword to see if it's one of the good ones. Then you do it again for the next person. And at some point you sell the wrong one.
+
+With Sell Junk you decide once what junk is. When you trade with a shop, one button sells all of it, from everyone in your group who is close to the shop. You see the price before you click.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_1_trade.jpg[/img]
+
+[b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] 0.51.0 or newer[/b], the open-source Kenshi client. Tested on Meitou 0.53.0.
+
+[hr][/hr]
+
+[h2]Features[/h2]
+[list]
+[*][b]Everyone's bags at once.[/b] You don't have to switch between people.
+[*][b]Best things first.[/b] If the shop is short on money, the most expensive junk goes first.
+[*][b]Won't get you in trouble.[/b] Things you stole from them, and things they don't allow, stay in the bag.
+[*][b]Never sells what you wear.[/b] Only loose things in bags are sold. Locked items and bags with something in them stay too.
+[/list]
+
+[hr][/hr]
+
+[h2]How to use it[/h2]
+[h3]1. Open the window[/h3]
+Click [b]Mods[/b] above the command dock in the bottom right, and then [b]Sell Junk[/b]. When you're trading, you can also click [b]Choose[/b] next to the sell button.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_2_menu.jpg[/img]
+
+[h3]2. Say what's junk[/h3]
+Pick a grade for weapons and one for armour. That grade and everything worse is junk. In the list below you can tick single things.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_3_window.jpg[/img]
+
+[h3]3. Or mark it in the bag[/h3]
+Middle-click anything in a bag or a chest to make it junk. Middle-click it again to keep it. Junk has a little bin on its picture.
+[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_4_mark.jpg[/img]
+
+[h3]4. Sell it[/h3]
+Trade with a shop and click the [b]Sell[/b] button under the trade window. Did something go that you wanted to keep? Buy it back while the trade is still open.
+
+[h3]5. Or let it sell by itself[/h3]
+Turn on [b]Automatic[/b] in the window, and your junk is sold as soon as you trade with a shop.
 
 [hr][/hr]
 
@@ -16,23 +52,12 @@ Mark things as junk once and sell all of it with one button.
 
 [hr][/hr]
 
-[h2]Features[/h2]
-[list]
-[*][b]TODO what it does.[/b] TODO one or two short sentences.
-[/list]
-
-[hr][/hr]
-
-[h2]How to use it[/h2]
-[h3]1. TODO first step[/h3]
-TODO say where to click, with the button name in [b]bold[/b].
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/TODO.png[/img]
-
-[hr][/hr]
-
 [h2]Good to know[/h2]
 [list]
-[*]TODO limits, and what to do before removing the mod.
+[*]It needs the Meitou interface, not the classic one.
+[*]Unique items are never junk unless you say so yourself.
+[*]If your world has Item rotation on, the middle button turns items instead. Point at the item and press Ctrl+J to mark it.
+[*]You can change Ctrl+J in the game's controls, and set a key for the window there too.
 [/list]
 
 [hr][/hr]
@@ -40,7 +65,9 @@ TODO say where to click, with the button name in [b]bold[/b].
 [h2]Something not working?[/h2]
 [list]
 [*]Check that the mod is on in the launcher, and that you started with [b]Main menu[/b], not Continue.
-[*]TODO the button or menu people won't find, and what it needs before it shows.
+[*]Is there no price on the button? Click [b]Choose[/b] to see why. Things the shop won't take say so in the list.
+[*]Does it say [b]Too far from the shop[/b]? Somebody has to stand next to the trader.
+[*]Does it only sell some of it? The shop ran out of money. Try the next one.
 [*]Still stuck? Leave a comment with your Meitou version and what you see. A screenshot helps a lot. You can also [url=https://github.com/sivert-io/meitou-sell-junk/issues]report it on GitHub[/url].
 [/list]
 
@@ -48,29 +75,18 @@ TODO say where to click, with the button name in [b]bold[/b].
 
 [h2]My other mods[/h2]
 Each mod works on its own. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3861093187]Get them all in one collection.[/url]
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578]Meitou Work Manager[/url][/b]: Puts everyone in your base on the job they're best at.
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152][img]https://raw.githubusercontent.com/sivert-io/meitou-alt-overview/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152]Meitou Alt Overview[/url][/b]: Hold Alt to see what every farm and machine is doing.
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914666][img]https://raw.githubusercontent.com/sivert-io/meitou-recruit/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914666]Meitou Recruit[/url][/b]: Pay people to join, or turn your prisoners into recruits.
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227][img]https://raw.githubusercontent.com/sivert-io/meitou-item-finder/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227]Meitou Item Finder[/url][/b]: Type a name, and every chest, machine and person that has it lights up.
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337][img]https://raw.githubusercontent.com/sivert-io/meitou-alarm-bell/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337]Meitou Alarm Bell[/url][/b]: Ring a bell when raiders come. Fighters take their posts, everyone else hides.
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442][img]https://raw.githubusercontent.com/sivert-io/meitou-raid-warning/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442]Meitou Raid Warning[/url][/b]: See who's coming to your base, how many they are and when they get there.
-
-[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554][img]https://raw.githubusercontent.com/sivert-io/meitou-auto-equip/main/images/banner.jpg[/img][/url]
-[b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Auto Equip[/url][/b]: One click, and everyone puts on the best gear you own.
+[list]
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914578]Meitou Work Manager[/url][/b]: Puts everyone in your base on the job they're best at.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914152]Meitou Alt Overview[/url][/b]: Hold Alt to see what every farm and machine is doing.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859914666]Meitou Recruit[/url][/b]: Pay people to join, or turn your prisoners into recruits.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589227]Meitou Item Finder[/url][/b]: Type a name, and every chest, machine and person that has it lights up.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589337]Meitou Alarm Bell[/url][/b]: Ring a bell when raiders come. Fighters take their posts, everyone else hides.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589442]Meitou Raid Warning[/url][/b]: See who's coming to your base, how many they are and when they get there.
+[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863589554]Meitou Auto Equip[/url][/b]: One click, and everyone puts on the best gear you own.
+[/list]
 
 [hr][/hr]
 
-Full guide and source: [url=https://github.com/sivert-io/meitou-sell-junk]github.com/sivert-io/meitou-sell-junk[/url]
+Guide with pictures: [url=https://mods.sivert.io/sell-junk]mods.sivert.io/sell-junk[/url]
+Source: [url=https://github.com/sivert-io/meitou-sell-junk]github.com/sivert-io/meitou-sell-junk[/url]
 Unofficial. The Meitou team didn't make it and doesn't endorse it.
