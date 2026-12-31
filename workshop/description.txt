@@ -7,8 +7,6 @@ With Sell Junk you decide once what junk is. When you trade with a shop, one but
 
 [b]Needs [url=https://github.com/VlcekM/MeitouClient]Meitou[/url] 0.51.0 or newer[/b], the open-source Kenshi client. Tested on Meitou 0.59.2.
 
-[img]https://raw.githubusercontent.com/sivert-io/meitou-sell-junk/main/images/sj_1_trade.jpg[/img]
-
 [url=https://mods.sivert.io/sell-junk][img]https://raw.githubusercontent.com/sivert-io/meitou-work-manager/main/images/guide.jpg[/img][/url]
 [b]For more details, pictures and help, visit [url=https://mods.sivert.io/sell-junk]mods.sivert.io/sell-junk[/url][/b]
 
