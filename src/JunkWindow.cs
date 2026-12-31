@@ -65,7 +65,7 @@ sealed class JunkWindow(ModContext context) : IUiExtension
         JunkSystem.Wanted = open || _trading;
         if (!open) _broken = false;
         // The simulation's own turns don't come while paused
-        if ((JunkSystem.Wanted || changed) && frame.Paused && Environment.TickCount64 - _asked > 500)
+        if ((JunkSystem.Wanted || changed) && Coop.Due(frame.Paused, _asked, 500))
         {
             _asked = Environment.TickCount64;
             Send(Do.Refresh);

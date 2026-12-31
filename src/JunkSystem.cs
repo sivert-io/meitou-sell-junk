@@ -10,7 +10,7 @@ using Meitou.Simulation.Trading;
 namespace SellJunk;
 
 // Knows what's junk and sells it through the game's own trade, so prices, the shop's money and undoing a sale work as always
-sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler
+sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler, ISnapshotSource
 {
     const long ShowEveryMs = 500;
 
@@ -24,6 +24,14 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     (int Customer, int Trader)? _served;        // the trade that has had its turn
     internal static volatile JunkRules? Rules;
     long _next;
+
+    static readonly Dictionary<string, bool> None = [];
+    internal static Func<string, ItemInfo?> InfoOf = _ => null;      // from the game's data, for a player in a shared game
+
+    object? ISnapshotSource.Publish(World world) => Coop<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Send((Published, Rules?.Marks ?? None, Rules?.Weapons ?? 0, Rules?.Armour ?? 0));
+
+    // On a player's side of a shared game
+    internal static void Receive(WorldSnapshot snapshot) => Coop<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Receive(snapshot, got => (Published, Rules) = (got.View, new JunkRules(got.Marks, got.Weapons, got.Armour, InfoOf)));
 
     public void Ready(World world, bool fromSave)
     {
@@ -47,7 +55,8 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
             ours = true;
             switch (junk.What)
             {
-                case Do.Sell: Sell(world); break;
+                case Do.Refresh: Coop.Ask(world); break;
+                case Do.Sell: Sell(world, junk.Seat); break;
                 case Do.Junk: _marks[junk.Key] = true; break;
                 case Do.Keep: _marks[junk.Key] = false; break;
                 case Do.Weapons: _weapons = junk.Grade; break;
@@ -69,7 +78,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         Test(world);
         if (Rules is null) Tell(world);
         Serve(world);
-        if (Wanted && Environment.TickCount64 >= _next) Publish(world);
+        if ((Wanted || Coop.Asked) && Environment.TickCount64 >= _next) Publish(world);
     }
 
     // ---- What's junk
@@ -94,7 +103,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     // The same rules for the tooltip, which runs outside the simulation
     void Tell(World world)
     {
-        if (world.SystemOf<TradeSystem>()?.Market(world) is { } market) Rules = new JunkRules(_marks.ToDictionary(), _weapons, _armour, market.Items);
+        if (world.SystemOf<TradeSystem>()?.Market(world) is { } market) Rules = new JunkRules(_marks.ToDictionary(), _weapons, _armour, market.Items.Info);
     }
 
     // In a bag and free to go. What people wear or hold in their hands is never for sale, and neither is a bag with something in it
@@ -104,10 +113,10 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
 
     sealed record Counter(TradeSystem Trade, TradeWindow Window, int Customer, int Trader, Shop Shop, Squad Squad, Market Market);
 
-    static Counter? Open(World world)
+    static Counter? Open(World world, int seat = -1)
     {
         if (world.SystemOf<TradeSystem>() is not { } trade) return null;
-        foreach (var window in trade._windows)
+        foreach (var window in trade._windows.OrderByDescending(w => w.Seat.Id == seat))     // several can trade at once in a shared game
             if (window.Open && window.Seat.Faction.Index == world.Player.Faction && trade.Resolve(world, window, out int c, out int t, out var shop) && shop is not null
                 && world.Squads.Find(world.Characters.Cold(t)!.SquadId) is { } squad)
                 return new Counter(trade, window, c, t, shop, squad, trade.Market(world));
@@ -159,9 +168,9 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         [.. Sellers(world, at).SelectMany(s => world.Characters.Cold(s)!.Inventory!.All().Where(i => Loose(i) && Junk(i) && WhyNot(world, at, i, faction) == "").Select(i => (Seller: s, Item: i)))
             .OrderByDescending(j => Price(world, at, j.Item, faction) / Math.Max(1, j.Item.Quantity))];
 
-    void Sell(World world, bool quiet = false)
+    void Sell(World world, int seat = -1, bool quiet = false)
     {
-        if (Open(world) is not { } at) return;
+        if (Open(world, seat) is not { } at) return;
         int faction = world.Player.Faction;
         var junk = Sellable(world, at, faction);
         if (junk.Count == 0)
@@ -270,12 +279,12 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
 }
 
 // What's junk, as of the last change. Only for reading
-sealed record JunkRules(Dictionary<string, bool> Marks, int Weapons, int Armour, ItemFactory Items)
+sealed record JunkRules(Dictionary<string, bool> Marks, int Weapons, int Armour, Func<string, ItemInfo?> Info)
 {
     // The same key JunkSystem gives an item. Null for things that can't be marked
     public string? KeyOf(string record, int level)
     {
-        if (Items.Info(record) is not { } info) return null;
+        if (Info(record) is not { } info) return null;
         int grade = ShopQuality.HasQuality(info.Type) ? ShopQuality.GradeOf(info.Type, ItemInstance.GearLevelOf(info.Type, level)) : -1;
         return record + "|" + grade;
     }
@@ -284,7 +293,7 @@ sealed record JunkRules(Dictionary<string, bool> Marks, int Weapons, int Armour,
     {
         if (Marks.TryGetValue(key, out bool junk)) return junk;
         int cut = key.LastIndexOf('|');
-        if (cut < 0 || !int.TryParse(key.AsSpan(cut + 1), out int grade) || grade < 0 || Items.Info(key[..cut]) is not { } info) return false;
+        if (cut < 0 || !int.TryParse(key.AsSpan(cut + 1), out int grade) || grade < 0 || Info(key[..cut]) is not { } info) return false;
         return info.Type switch
         {
             FcsRecordType.Weapon or FcsRecordType.Crossbow => grade <= Weapons,
