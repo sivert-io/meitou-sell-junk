@@ -9,8 +9,14 @@ using Meitou.Simulation.Trading;
 
 namespace SellJunk;
 
+// One simulation side for each clan
+sealed class JunkClans(Func<JunkSystem> make) : PerClan<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>(make), IModSaveData, IPausedCommandHandler
+{
+    protected override object Send(List<(int Clan, (JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour) View)> all) => Coop<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Send(all);
+}
+
 // Knows what's junk and sells it through the game's own trade, so prices, the shop's money and undoing a sale work as always
-sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady, IPausedCommandHandler, ISnapshotSource
+sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>
 {
     const long ShowEveryMs = 500;
 
@@ -28,7 +34,15 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     static readonly Dictionary<string, bool> None = [];
     internal static Func<string, ItemInfo?> InfoOf = _ => null;      // from the game's data, for a player in a shared game
 
-    object? ISnapshotSource.Publish(World world) => Coop<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Send((Published, Rules?.Marks ?? None, Rules?.Weapons ?? 0, Rules?.Armour ?? 0));
+    public (JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour) Shown => (Published, Rules?.Marks ?? None, Rules?.Weapons ?? 0, Rules?.Armour ?? 0);
+
+    object IClanBrain<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Blank => (JunkView.Empty, (JunkRules?)null);
+
+    object IClanBrain<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Screen
+    {
+        get => (Published, Rules);
+        set => (Published, Rules) = ((JunkView, JunkRules?))value;
+    }
 
     // On a player's side of a shared game
     internal static void Receive(WorldSnapshot snapshot) => Coop<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>.Receive(snapshot, got => (Published, Rules) = (got.View, new JunkRules(got.Marks, got.Weapons, got.Armour, InfoOf)));
@@ -117,7 +131,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     {
         if (world.SystemOf<TradeSystem>() is not { } trade) return null;
         foreach (var window in trade._windows.OrderByDescending(w => w.Seat.Id == seat))     // several can trade at once in a shared game
-            if (window.Open && window.Seat.Faction.Index == world.Player.Faction && trade.Resolve(world, window, out int c, out int t, out var shop) && shop is not null
+            if (window.Open && window.Seat.Faction.Index == Clan.Faction && trade.Resolve(world, window, out int c, out int t, out var shop) && shop is not null
                 && world.Squads.Find(world.Characters.Cold(t)!.SquadId) is { } squad)
                 return new Counter(trade, window, c, t, shop, squad, trade.Market(world));
         return null;
@@ -141,7 +155,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         var people = new List<int>();
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
-            if (table.Cold(slot) is { IsPlayer: true, DiedTick: < 0, Inventory: not null } cold && cold.Faction == world.Player.Faction && Led(world, cold)) people.Add(slot);
+            if (Clan.Ours(world, slot) is { IsPlayer: true, DiedTick: < 0, Inventory: not null } cold && cold.Faction == Clan.Faction && Led(world, cold)) people.Add(slot);
         return people;
     }
 
@@ -171,11 +185,11 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     void Sell(World world, int seat = -1, bool quiet = false)
     {
         if (Open(world, seat) is not { } at) return;
-        int faction = world.Player.Faction;
+        int faction = Clan.Faction;
         var junk = Sellable(world, at, faction);
         if (junk.Count == 0)
         {
-            if (!quiet) world.PostAll(Sellers(world, at).Any() ? "You have no junk this shop takes." : "Nobody is close enough to the shop.");
+            if (!quiet) Clan.Post(world, Sellers(world, at).Any() ? "You have no junk this shop takes." : "Nobody is close enough to the shop.");
             return;
         }
         int wanted = junk.Sum(j => j.Item.Quantity), sold = 0;
@@ -197,7 +211,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
         if (at.Window.Open) at.Trade.CustomerTrades(world, at.Window, world.Characters.IdOf(at.Customer));
         long earned = before - Money(world, at);
         string left = sold < wanted ? $" The shop ran out of money, {wanted - sold} left." : "";
-        world.PostAll(sold == 0 ? "The shop can't afford any of your junk." : $"Sold {(sold == 1 ? "1 thing" : $"{sold} things")} for c.{earned:N0}.{left}");
+        Clan.Post(world, sold == 0 ? "The shop can't afford any of your junk." : $"Sold {(sold == 1 ? "1 thing" : $"{sold} things")} for c.{earned:N0}.{left}");
     }
 
     // ---- Showing it
@@ -206,7 +220,7 @@ sealed class JunkSystem(string folder) : ITickSystem, IModSaveData, IWorldReady,
     {
         _next = Environment.TickCount64 + ShowEveryMs;
         var at = Open(world);
-        int faction = world.Player.Faction;
+        int faction = Clan.Faction;
         var lines = new Dictionary<string, Line>();
         int things = 0, left = 0;
         long worth = 0;

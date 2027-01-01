@@ -13,7 +13,7 @@ public sealed class SellJunkMod : IMod
         Look.Warm();
         context.RegisterCommand("selljunk.do", new JunkCodec());
         context.RegisterSnapshotExtra("selljunk.view", new SharedCodec<(JunkView View, Dictionary<string, bool> Marks, int Weapons, int Armour)>());
-        context.AddSystem("selljunk", build => new JunkSystem(context.Folder), SystemAnchor.End);
+        context.AddSystem("selljunk", _ => new JunkClans(() => new JunkSystem(context.Folder)), SystemAnchor.End);
         context.AddFrame(frame => JunkSystem.Receive(frame.Snapshot));
         var known = new System.Collections.Concurrent.ConcurrentDictionary<string, Meitou.Simulation.Items.ItemInfo?>(StringComparer.Ordinal);
         JunkSystem.InfoOf = record => known.GetOrAdd(record, id => context.Data.Find(id) is { Type: not Meitou.Data.Fcs.FcsRecordType.VendorList } found ? Meitou.Simulation.Items.ItemInfo.From(found) : null);
