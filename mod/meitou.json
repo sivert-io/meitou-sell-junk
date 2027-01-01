@@ -1,6 +1,6 @@
 {
   "id": "sivert.selljunk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "apiVersion": 9,
   "gameVersion": ">=0.51.0",
   "assemblies": ["SellJunk.dll"],

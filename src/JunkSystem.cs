@@ -27,7 +27,8 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
     readonly Dictionary<string, bool> _marks = [];
     int _weapons, _armour;      // 0 is the worst grade: rusted weapons and prototype armour
     bool _auto;                 // sell the junk as soon as a trade opens
-    (int Customer, int Trader)? _served;        // the trade that has had its turn
+    readonly Dictionary<int, TradeSession> _served = [];     // the trade that has had its turn, for each player
+    int _seat = -1;             // the player who last had the window open
     internal static volatile JunkRules? Rules;
     long _next;
 
@@ -54,7 +55,7 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
             _marks.Clear();
             (_weapons, _armour, _auto) = (0, 0, false);
         }
-        _served = null;
+        _served.Clear();
         Published = JunkView.Empty;
         Tell(world);
         _next = 0;
@@ -67,6 +68,7 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
         {
             if (command is not JunkCommand junk) continue;
             ours = true;
+            _seat = junk.Seat;
             switch (junk.What)
             {
                 case Do.Refresh: Coop.Ask(world); break;
@@ -127,11 +129,12 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
 
     sealed record Counter(TradeSystem Trade, TradeWindow Window, int Customer, int Trader, Shop Shop, Squad Squad, Market Market);
 
+    // The trade of one player, or anyone's
     static Counter? Open(World world, int seat = -1)
     {
         if (world.SystemOf<TradeSystem>() is not { } trade) return null;
-        foreach (var window in trade._windows.OrderByDescending(w => w.Seat.Id == seat))     // several can trade at once in a shared game
-            if (window.Open && window.Seat.Faction.Index == Clan.Faction && trade.Resolve(world, window, out int c, out int t, out var shop) && shop is not null
+        foreach (var window in trade._windows)     // several can trade at once in a shared game
+            if ((seat < 0 || window.Seat.Id == seat) && window.Open && window.Seat.Faction.Index == Clan.Faction && trade.Resolve(world, window, out int c, out int t, out var shop) && shop is not null
                 && world.Squads.Find(world.Characters.Cold(t)!.SquadId) is { } squad)
                 return new Counter(trade, window, c, t, shop, squad, trade.Market(world));
         return null;
@@ -141,7 +144,8 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
     static string WhyNot(World world, Counter at, ItemInstance item, int faction)
     {
         var terms = at.Shop.Terms;
-        if (!terms.BuysStolen && item.IsStolenFor(faction, at.Trade._data)) return "stolen";
+        // Nobody buys back what was stolen from their own people
+        if ((!terms.BuysStolen || item.OwnerSquad >= 0 && item.OwnerSquad == at.Squad.Id) && item.IsStolenFor(faction, at.Trade._data)) return "stolen";
         return !terms.BuysIllegal && at.Trade.IsIllegal(world, at.Market, terms, item.Record) ? "forbidden here" : "";
     }
 
@@ -151,7 +155,7 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
     static IEnumerable<int> Sellers(World world, Counter? at)
     {
         // The game leaves the trade open when the customer wanders off, but they can't sell anything from there
-        if (at is not null) return at.Trade.Sellers(world, at.Window, at.Customer, at.Trader).Where(s => TradeSystem.InReach(world, s, at.Trader, at.Trade.Settings.PassRange) && world.Characters.Cold(s) is { } c && Led(world, c)).ToList();
+        if (at is not null) return at.Trade.Sellers(world, at.Window, at.Customer, at.Trader).Where(s => TradeSystem.InReach(world, s, at.Trader, at.Trade.Settings.PassRange) && world.Characters.Cold(s) is { } c && Clan.Mine(c) && Led(world, c)).ToList();
         var people = new List<int>();
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
@@ -167,14 +171,12 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
     void Serve(World world)
     {
         if (!_auto) return;
-        if (Open(world) is not { } at)
+        foreach (var seat in world.Players.Seats.ToList())
         {
-            _served = null;
-            return;
+            if (Open(world, seat.Id) is not { } at || _served.TryGetValue(seat.Id, out var last) && last == at.Window.Session || !Sellers(world, at).Any()) continue;
+            _served[seat.Id] = at.Window.Session;
+            Sell(world, seat.Id, quiet: true);
         }
-        if (_served == (at.Customer, at.Trader) || !Sellers(world, at).Any()) return;
-        _served = (at.Customer, at.Trader);
-        Sell(world, quiet: true);
     }
 
     // The dearest first, so the shop's money goes to what's worth the most
@@ -184,7 +186,11 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
 
     void Sell(World world, int seat = -1, bool quiet = false)
     {
-        if (Open(world, seat) is not { } at) return;
+        if (Open(world, seat) is not { } at)
+        {
+            if (!quiet) Clan.Post(world, "You're not trading with a shop right now.");
+            return;
+        }
         int faction = Clan.Faction;
         var junk = Sellable(world, at, faction);
         if (junk.Count == 0)
@@ -219,7 +225,7 @@ sealed class JunkSystem(string folder) : IModSaveData, IClanBrain<(JunkView View
     void Publish(World world)
     {
         _next = Environment.TickCount64 + ShowEveryMs;
-        var at = Open(world);
+        var at = Open(world, _seat) ?? Open(world);
         int faction = Clan.Faction;
         var lines = new Dictionary<string, Line>();
         int things = 0, left = 0;
